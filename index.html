@@ -1364,6 +1364,7 @@
                 <label data-i18n="form_name">Nome</label>
                 <input
                   type="text"
+                  id="nome"
                   data-i18n-placeholder="form_name_ph"
                   placeholder="Seu nome completo"
                   required
@@ -1371,7 +1372,12 @@
               </div>
               <div class="form-field">
                 <label>E-mail</label>
-                <input type="email" placeholder="seu@email.com" required />
+                <input
+                  type="email"
+                  id="email"
+                  placeholder="seu@email.com"
+                  required
+                />
               </div>
             </div>
             <div class="form-row">
@@ -1379,33 +1385,55 @@
                 <label data-i18n="form_company">Empresa</label>
                 <input
                   type="text"
+                  id="empresa"
                   data-i18n-placeholder="form_company_ph"
                   placeholder="Nome da empresa"
                 />
               </div>
               <div class="form-field">
                 <label data-i18n="form_service">Serviço de interesse</label>
-                <select>
+                <select id="assunto">
                   <option value="" data-i18n="form_opt_0">Selecione...</option>
-                  <option data-i18n="form_opt_1">Sistema Web</option>
-                  <option data-i18n="form_opt_2">Aplicativo Mobile</option>
-                  <option data-i18n="form_opt_3">Automação Comercial</option>
-                  <option data-i18n="form_opt_4">Site Institucional</option>
-                  <option data-i18n="form_opt_5">Software Desktop</option>
-                  <option data-i18n="form_opt_6">Integração / API</option>
-                  <option data-i18n="form_opt_7">Consultoria</option>
+                  <option value="Sistema Web" data-i18n="form_opt_1">
+                    Sistema Web
+                  </option>
+                  <option value="Aplicativo Mobile" data-i18n="form_opt_2">
+                    Aplicativo Mobile
+                  </option>
+                  <option value="Automação Comercial" data-i18n="form_opt_3">
+                    Automação Comercial
+                  </option>
+                  <option value="Site Institucional" data-i18n="form_opt_4">
+                    Site Institucional
+                  </option>
+                  <option value="Software Desktop" data-i18n="form_opt_5">
+                    Software Desktop
+                  </option>
+                  <option value="Integração / API" data-i18n="form_opt_6">
+                    Integração / API
+                  </option>
+                  <option value="Consultoria" data-i18n="form_opt_7">
+                    Consultoria
+                  </option>
                 </select>
               </div>
             </div>
             <div class="form-field">
               <label data-i18n="form_msg">Mensagem</label>
               <textarea
+                id="mensagem"
                 rows="5"
                 data-i18n-placeholder="form_msg_ph"
                 placeholder="Conte um pouco sobre seu projeto ou necessidade..."
+                required
               ></textarea>
             </div>
-            <button type="submit" class="form-submit" data-i18n="form_btn">
+            <button
+              type="submit"
+              class="form-submit"
+              id="submit-btn"
+              data-i18n="form_btn"
+            >
               Enviar mensagem →
             </button>
             <p
@@ -1729,12 +1757,66 @@
       });
 
       // Form submit
-      function handleSubmit(e) {
+      async function handleSubmit(e) {
         e.preventDefault();
+
         const msg = document.getElementById("form-msg");
-        msg.style.display = "block";
-        e.target.reset();
-        setTimeout(() => (msg.style.display = "none"), 5000);
+        const btn = document.getElementById("submit-btn");
+
+        // Salva o texto original e desabilita o botão para evitar múltiplos envios
+        const originalBtnText = btn.innerText;
+        btn.innerText = currentLang === "pt" ? "Enviando..." : "Sending...";
+        btn.disabled = true;
+        msg.style.display = "none";
+
+        // Monta o payload conforme a estrutura que você passou
+        const payload = {
+          nome: document.getElementById("nome").value,
+          email: document.getElementById("email").value,
+          empresa: document.getElementById("empresa").value,
+          assunto: document.getElementById("assunto").value,
+          mensagem: document.getElementById("mensagem").value,
+        };
+
+        try {
+          const response = await fetch(
+            "https://ideasfor.com.br/IdeasForApi/api/email/send",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "x-api-key": "3f9c0b72-8c43-4d8e-9f5a-2e7c4b1a6d90",
+              },
+              body: JSON.stringify(payload),
+            },
+          );
+
+          if (response.ok) {
+            // Sucesso
+            msg.innerHTML = translations[currentLang]["form_success"];
+            msg.style.color = "var(--blue-light)";
+            e.target.reset();
+          } else {
+            throw new Error(`Erro HTTP: ${response.status}`);
+          }
+        } catch (error) {
+          console.error("Erro ao enviar email:", error);
+          // Mensagem de erro amigável para o usuário
+          msg.innerHTML =
+            currentLang === "pt"
+              ? "❌ Erro ao enviar a mensagem. Tente novamente."
+              : "❌ Error sending message. Please try again.";
+          msg.style.color = "#f87171"; // Tom de vermelho suave para erro
+        } finally {
+          msg.style.display = "block";
+          btn.innerText = originalBtnText;
+          btn.disabled = false;
+
+          // Esconde a mensagem depois de 5 segundos
+          setTimeout(() => {
+            msg.style.display = "none";
+          }, 5000);
+        }
       }
 
       // Scroll reveal
